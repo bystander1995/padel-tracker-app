@@ -1,0 +1,11 @@
+Date,Hours,Sets Played,Sets Won,Avg Opponent,Avg Personal,Partner,Notes
+03/02/2025,1.5,3,2,4.5,7,Sam,Good lobs
+13/02/2025,1,2,0,6,4,Alex,
+05/03/25,2,4,2,5,6,Sam,Long rallies - draw
+12/03/2025,1.5,3,1,,,Jordan,No ratings recorded
+20/03/2025,1.25,3,3,3.5,8,,
+02/04/2025,1.5,3,2,4.25,6,Priya,Rounded opponent rating
+10/04/2025,1,2,1,5,0,Sam,Personal rating zero is rejected
+01/01/2099,1,2,2,5,7,Sam,Future date is rejected
+15/04/2025,1,2,3,5,7,Sam,Sets won exceeds sets played
+03/02/2025,1.5,3,2,4.5,7,Sam,Duplicate of the first row

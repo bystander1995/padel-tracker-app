@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "weightKg": 78,
+  "lastBackupAt": "2025-01-20T10:00:00.000Z",
+  "matches": [
+    { "id": "a1", "date": "2025-01-04", "setsPlayed": 3, "setsWon": 2, "hours": 1.5, "opponent": 4.5, "personal": 7, "partner": "Sam", "createdAt": "2025-01-04T19:00:00.000Z" },
+    { "id": "a2", "date": "2025-01-08", "setsPlayed": 2, "setsWon": 1, "hours": 1, "opponent": 0, "personal": 0, "createdAt": "2025-01-08T19:00:00.000Z" },
+    { "id": "a3", "date": "2025-01-11", "setsPlayed": 3, "setsWon": 0, "hours": 2, "opponent": 7, "personal": 3, "notes": "Tough", "createdAt": "2025-01-11T19:00:00.000Z" }
+  ],
+  "goals": [{ "month": "2025-01", "hours": 12 }]
+}
