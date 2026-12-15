@@ -1,0 +1,13 @@
+{
+  "app": "padel-performance",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-01T09:00:00.000Z",
+  "matches": [
+    { "id": "m1", "date": "2026-11-03", "setsPlayed": 3, "setsWon": 2, "hours": 1.5, "opponentRating": 4, "performanceRating": 7, "partner": "Sam", "createdAt": "2026-11-03T20:00:00.000Z", "updatedAt": "2026-11-03T20:00:00.000Z", "deletedAt": null, "schemaVersion": 1 },
+    { "id": "m2", "date": "2026-11-10", "setsPlayed": 2, "setsWon": 1, "hours": 1, "opponentRating": null, "performanceRating": null, "createdAt": "2026-11-10T20:00:00.000Z", "updatedAt": "2026-11-10T20:00:00.000Z", "deletedAt": null, "schemaVersion": 1 }
+  ],
+  "goals": [ { "month": "2026-12", "hours": 15, "updatedAt": "2026-12-01T08:00:00.000Z", "schemaVersion": 1 } ],
+  "profile": { "weightKg": 80, "schemaVersion": 1 },
+  "settings": { "weightUnit": "kg", "schemaVersion": 1 },
+  "lastBackupAt": "2026-12-01T09:00:00.000Z"
+}

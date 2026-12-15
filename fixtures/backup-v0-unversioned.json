@@ -1,0 +1,9 @@
+{
+  "matches": [
+    { "id": "legacy-1", "date": "03/11/2026", "setsPlayed": "3", "setsWon": "2", "hours": "1.5", "opponentRating": 0, "performanceRating": "7", "partner": "  Sam ", "notes": "" },
+    { "date": "2026-11-10", "setsPlayed": 2, "setsWon": 1, "hours": 1, "opponentRating": "4.5", "performanceRating": "", "createdAt": "2026-11-10T19:00:00.000Z" },
+    { "id": "legacy-3", "date": "17/11/26", "setsPlayed": 3, "setsWon": 0, "hours": 2, "opponentRating": 6, "performanceRating": 0, "deletedAt": "2026-11-20T10:00:00.000Z" }
+  ],
+  "goals": { "2026-11": 12, "2026-12": "15" },
+  "profile": { "weightKg": "80" }
+}
