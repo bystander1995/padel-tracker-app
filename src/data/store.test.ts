@@ -1,3 +1,4 @@
+import { validateMatch } from '../domain/match';
 import { CURRENT_SCHEMA_VERSION } from '../domain/types';
 import { DAY, input, makeStore } from '../test/helpers';
 import { MAX_SNAPSHOTS, ValidationError } from './store';
@@ -182,5 +183,22 @@ describe('Store: goals and profile', () => {
     await store.setWeightKg(81.25);
     expect((await store.getProfile()).weightKg).toBe(81.3);
     await expect(store.setWeightKg(5)).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe('Store: demo data', () => {
+  it('loads demo matches alongside real ones and removes only the demo ones', async () => {
+    const { store } = makeStore();
+    const real = await store.addMatch(input());
+    const added = await store.loadDemo();
+    expect(added).toBeGreaterThan(30);
+    expect(await store.loadDemo()).toBe(0); // not twice
+    expect(await store.hasDemo()).toBe(true);
+    const demo = (await store.activeMatches()).filter((m) => m.id !== real.id);
+    expect(demo.every((m) => validateMatch(m, { today: store.today(), strictSteps: true }).length === 0)).toBe(true);
+    expect(demo.some((m) => m.performanceRating === null)).toBe(true);
+    expect(demo.some((m) => m.setsWon * 2 === m.setsPlayed)).toBe(true); // has draws
+    expect(await store.removeDemo()).toBe(added);
+    expect((await store.allMatches()).map((m) => m.id)).toEqual([real.id]);
   });
 });

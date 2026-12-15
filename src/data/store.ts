@@ -3,6 +3,7 @@
  * timestamps, schemaVersion, soft deletes and snapshots are applied consistently.
  */
 import { monthKey, todayIso } from '../domain/dates';
+import { demoMatches, DEMO_PREFIX } from '../domain/demo';
 import { chronological, cleanInput, newId, validateMatch } from '../domain/match';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -222,6 +223,27 @@ export class Store {
       await this.db.matches.bulkAdd(matches);
       if (goals.length) await this.db.goals.bulkPut(goals);
     });
+  }
+
+  /** Adds the demo matches (snapshot first). Returns how many were added. */
+  async loadDemo(): Promise<number> {
+    const existing = new Set((await this.db.matches.toArray()).map((m) => m.id));
+    const demo = demoMatches(this.today()).filter((m) => !existing.has(m.id));
+    if (demo.length) await this.addMany(demo, [], 'before-demo');
+    return demo.length;
+  }
+
+  /** Removes only demo matches (ids starting "demo-"), after a snapshot. Real matches are untouched. */
+  async removeDemo(): Promise<number> {
+    const ids = (await this.db.matches.toArray()).filter((m) => m.id.startsWith(DEMO_PREFIX)).map((m) => m.id);
+    if (!ids.length) return 0;
+    await this.takeSnapshot('before-demo');
+    await this.db.matches.bulkDelete(ids);
+    return ids.length;
+  }
+
+  async hasDemo(): Promise<boolean> {
+    return (await this.db.matches.where('id').startsWith(DEMO_PREFIX).count()) > 0;
   }
 
   /** Removes all matches, goals and profile. Snapshots are kept so this can be undone. */
