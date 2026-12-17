@@ -1,13 +1,17 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
+export default defineConfig(({ mode }) => {
+const env = loadEnv(mode, process.cwd(), 'VITE_');
+const isBeta = env.VITE_APP_FLAVOUR === 'beta';
 // GitHub Pages project site lives at https://<user>.github.io/<repo>/
-const base = process.env.VITE_BASE ?? '/padel-tracker-app/';
+// The beta gets its own path, so its service worker and install never overlap the real app's.
+const base = process.env.VITE_BASE ?? (isBeta ? '/padel-tracker-app/video-beta/' : '/padel-tracker-app/');
 
-export default defineConfig({
+return {
   base,
   build: { chunkSizeWarningLimit: 1200 },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
@@ -17,10 +21,11 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Padel Performance',
-        short_name: 'Court Log',
+        name: isBeta ? 'Court Log Video BETA' : 'Padel Performance',
+        short_name: isBeta ? 'Court Log β' : 'Court Log',
+        id: base,
         description: 'Track your padel matches and performance, fully offline.',
-        theme_color: '#00234C',
+        theme_color: isBeta ? '#FFCD00' : '#00234C',
         background_color: '#EAF2FB',
         display: 'standalone',
         orientation: 'any',
@@ -43,4 +48,5 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
+};
 });

@@ -1,3 +1,4 @@
+import { IS_BETA } from '../flavour';
 import { useState } from 'react';
 import { useApp } from './AppContext';
 import { ChartIcon, BackIcon, FlameIcon, GearIcon, GridIcon, PlusIcon, ShareIcon } from './components/Icons';
@@ -56,7 +57,7 @@ export function App() {
             </>
           ) : (
             <>
-              <h1>Court Log<small>Padel Performance</small></h1>
+              <h1>Court Log{IS_BETA && <span className="beta-badge">BETA</span>}<small>{IS_BETA ? 'Video analysis beta' : 'Padel Performance'}</small></h1>
               {tab === 'dashboard' && matches.length > 0 && (
                 <button className="icon-btn" aria-label="Share stats card" onClick={() => void share()}><ShareIcon /></button>
               )}

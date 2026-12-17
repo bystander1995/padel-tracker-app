@@ -4,6 +4,7 @@ import { chronological, dedupeKey, resultOf, setsLost, validateMatch } from '../
 import { CURRENT_SCHEMA_VERSION, type AppData, type Match, type MonthlyGoal } from '../domain/types';
 import { MigrationError, migrateData, versionOf } from './migrations';
 import type { Store } from './store';
+import { IS_BETA } from '../flavour';
 
 export const APP_ID = 'padel-performance';
 
@@ -17,8 +18,9 @@ export function buildBackup(data: AppData, exportedAt: string): BackupFile {
   return { app: APP_ID, schemaVersion: CURRENT_SCHEMA_VERSION, exportedAt, ...data };
 }
 
-export const backupFileName = (today: string) => `padel-performance-backup-${today}.json`;
-export const csvFileName = (today: string) => `padel-performance-matches-${today}.csv`;
+const FILE_PREFIX = IS_BETA ? 'court-log-video-BETA' : 'padel-performance';
+export const backupFileName = (today: string) => `${FILE_PREFIX}-backup-${today}.json`;
+export const csvFileName = (today: string) => `${FILE_PREFIX}-matches-${today}.csv`;
 
 export const CSV_HEADERS = [
   'Date', 'Sets Played', 'Sets Won', 'Sets Lost', 'Result', 'Hours',

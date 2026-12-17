@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PadelDB } from '../data/db';
+import { DB_NAME } from '../flavour';
 import { requestPersistence } from '../data/persist';
 import { Store, type OpenReport } from '../data/store';
 import type { Match, MonthlyGoal, Profile, Settings } from '../domain/types';
@@ -34,7 +35,7 @@ interface Ctx extends AppState {
 const AppCtx = createContext<Ctx | null>(null);
 
 export function AppProvider({ children, store: injected }: { children: ReactNode; store?: Store }) {
-  const store = useMemo(() => injected ?? new Store(new PadelDB()), [injected]);
+  const store = useMemo(() => injected ?? new Store(new PadelDB(DB_NAME)), [injected]);
   const [state, setState] = useState<AppState>({
     ready: false, error: null, openReport: null, matches: [], goals: [], profile: null, settings: null, lastBackupAt: null,
   });

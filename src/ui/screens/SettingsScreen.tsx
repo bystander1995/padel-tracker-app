@@ -1,3 +1,4 @@
+import { DB_NAME, IS_BETA } from '../../flavour';
 import { useCallback, useEffect, useState } from 'react';
 import type { Snapshot } from '../../data/db';
 import { isPersisted, requestPersistence } from '../../data/persist';
@@ -157,7 +158,7 @@ export function SettingsScreen() {
         <button className="btn danger block" style={{ marginTop: 10 }} disabled={clearText !== 'DELETE'} onClick={() => void clearAll()}>Clear all data</button>
       </section>
 
-      <p className="small muted" style={{ textAlign: 'center' }}>Padel Performance · v{__APP_VERSION__}</p>
+      <p className="small muted" style={{ textAlign: 'center' }}>{IS_BETA ? `Court Log Video BETA · database ${DB_NAME}` : 'Padel Performance'} · v{__APP_VERSION__}</p>
     </>
   );
 }

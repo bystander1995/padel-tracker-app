@@ -186,3 +186,7 @@ table.simple td.num, table.simple th.num { text-align: right; font-family: var(-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Video-analysis beta marker */
+.beta-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: #FFCD00; color: #00234C; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; vertical-align: middle; }
+body.beta .topbar { box-shadow: inset 0 -4px 0 #FFCD00; }

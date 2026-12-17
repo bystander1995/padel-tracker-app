@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "beta": "vite --mode beta --port 5174 --strictPort",
+    "build:beta": "tsc -b && vite build --mode beta --outDir dist-beta",
+    "preview:beta": "vite preview --mode beta --outDir dist-beta --port 4174 --strictPort",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --noEmit"

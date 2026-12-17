@@ -11,6 +11,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import { AppProvider } from './ui/AppContext';
+import { IS_BETA } from './flavour';
+
+if (IS_BETA) document.body.classList.add('beta');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
