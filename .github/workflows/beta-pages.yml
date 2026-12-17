@@ -1,0 +1,61 @@
+name: Video beta (test and publish)
+
+# Publishes ONLY the video beta, at https://<user>.github.io/<repo>/video-beta/
+# It has its own browser database, so it can't see or change the real app's match data.
+on:
+  push:
+    branches: [video-beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-video-beta
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Pipeline tests
+        run: |
+          sudo apt-get -qq install -y ffmpeg > /dev/null
+          pip install -q -e "pipeline[dev]" opencv-python-headless
+          cd pipeline && pytest -q
+      - name: Build beta
+        run: npm run build:beta
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/video-beta/
+      - name: Assemble site
+        run: |
+          mkdir -p _site/video-beta
+          cp -r dist-beta/. _site/video-beta/
+          printf '<!doctype html><meta charset="utf-8"><title>Court Log Video BETA</title><meta http-equiv="refresh" content="0; url=video-beta/"><a href="video-beta/">Court Log Video BETA</a>\n' > _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}video-beta/
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5
