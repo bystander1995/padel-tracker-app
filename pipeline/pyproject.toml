@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "courtlog-video"
+version = "0.1.0"
+description = "Local video analysis for Court Log (padel): court calibration, player tracking and movement stats."
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "opencv-python>=4.9",
+]
+
+[project.optional-dependencies]
+# Person detection + pose. Pick ONE onnxruntime build when installing (see pipeline/README.md):
+#   onnxruntime (CPU), onnxruntime-directml (any GPU on Windows), onnxruntime-gpu (NVIDIA CUDA).
+detect = ["rtmlib>=0.0.15"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+courtlog-video = "courtlog_video.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["courtlog_video*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

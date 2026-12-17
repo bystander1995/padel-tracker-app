@@ -108,3 +108,24 @@ Installing also makes it more likely that the browser marks the storage as prote
 When a new version is published, the app shows **"A new version of the app is ready"** with an **Update** button. Updating never touches your data. If the stored data format changes, the app takes a snapshot and then migrates the data automatically.
 
 See [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) for the manual test checklist.
+
+## Video analysis beta (branch `video-beta`)
+
+A separate beta build plus a local Python pipeline that turns a match video into court positions,
+distance, net/back percentages and heatmaps. It never uses the real app's data and never uploads video.
+See [docs/VIDEO-BETA.md](docs/VIDEO-BETA.md), [docs/VIDEO-PLAN.md](docs/VIDEO-PLAN.md),
+[pipeline/README.md](pipeline/README.md) and [DEVLOG.md](DEVLOG.md).
+
+### Credits and licences of things the video pipeline uses
+
+| What | Licence | How it's used |
+|---|---|---|
+| [rtmlib](https://github.com/Tau-J/rtmlib) | Apache-2.0 | Runs the detection and pose models (installed with pip, not copied) |
+| [RTMPose](https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose) and YOLOX models from OpenMMLab | Apache-2.0 | Pose and person-detection weights, downloaded on first run to rtmlib's cache, never committed. The pose model was trained on public datasets (COCO and others), which have their own terms |
+| [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) | Apache-2.0 | Person detector architecture |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT | Runs the models on CPU or GPU |
+| [OpenCV](https://opencv.org/) | Apache-2.0 | Video reading and writing, drawing, calibration window |
+| NumPy, SciPy | BSD-3-Clause | Maths |
+| [ByteTrack](https://github.com/ifzhang/ByteTrack) (Zhang et al., 2022) | MIT | The idea of motion-predicted matching. Our four-player tracker is an original implementation, and no code is copied |
+| [padel_analytics](https://github.com/Joao-M-Silva/padel_analytics) by João Silva | CC BY-NC-SA 4.0 | Inspiration only. **No code is copied** (its licence is non-commercial and share-alike) |
+| [PadelTracker100](https://zenodo.org/records/14653706) | CC BY 4.0 | Planned for testing and fine-tuning in a later phase. Never committed |

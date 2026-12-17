@@ -33,3 +33,6 @@ court-log-video-BETA-*.csv
 .venv/
 __pycache__/
 *.pyc
+*.courtlog/
+*.egg-info/
+.pytest_cache/
