@@ -213,6 +213,7 @@ def load_frames(paths: list[Path], cal: Calibration):
         feet_m = cal.to_court(ch.feet_px) if len(ch.feet_px) else np.zeros((0, 2))
         for i, t in enumerate(ch.t):
             a, b = ch.offsets[i], ch.offsets[i + 1]
-            frames.append(FrameDetections(t=float(t), feet=feet_m[a:b], boxes=ch.boxes[a:b], appearance=ch.app[a:b]))
+            frames.append(FrameDetections(t=float(t), feet=feet_m[a:b], boxes=ch.boxes[a:b], appearance=ch.app[a:b],
+                                          kpts=ch.kpts[a:b], kscore=ch.kscore[a:b]))
             raw.append((ch, a, b))
     return frames, raw

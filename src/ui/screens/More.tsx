@@ -7,6 +7,8 @@ import { prefersReducedMotion, recordText, Stat } from '../components/bits';
 import { ChevronLeft, ChevronRight } from '../components/Icons';
 import { MatchRow } from '../components/MatchHistory';
 import { C, RESULT_COLOR } from '../theme';
+import { IS_BETA } from '../../flavour';
+import { CalibrateVideo } from '../video/CalibrateVideo';
 
 export function More() {
   const { matches } = useApp();
@@ -15,6 +17,7 @@ export function More() {
   const mism = useMemo(() => ratingMismatches(matches), [matches]);
   return (
     <>
+      {IS_BETA && <CalibrateVideo />}
       <MonthlySummary />
       <section className="card" aria-labelledby="fat-h">
         <h2 id="fat-h">Fatigue vs performance</h2>

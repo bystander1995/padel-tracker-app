@@ -27,6 +27,8 @@ class FrameDetections:
     boxes: np.ndarray  # (N, 4) pixels x1, y1, x2, y2
     appearance: np.ndarray  # (N, K) L1-normalised colour histograms
     score: np.ndarray | None = None  # (N,) optional detector or pose confidence
+    kpts: np.ndarray | None = None  # (N, 17, 2) pixels, COCO order
+    kscore: np.ndarray | None = None  # (N, 17)
 
 
 @dataclass
@@ -35,15 +37,19 @@ class Tracks:
     xy: np.ndarray  # (F, 4, 2) court metres, NaN when not seen
     det: np.ndarray  # (F, 4) detection index per slot, -1 when not seen
     boxes: np.ndarray  # (F, 4, 4) pixels, NaN when not seen
+    kpts: np.ndarray | None = None  # (F, 4, 17, 2) pixels, NaN when not seen
+    kscore: np.ndarray | None = None  # (F, 4, 17)
     swaps: list[dict] = field(default_factory=list)
 
     def save(self, path) -> None:
-        np.savez_compressed(path, t=self.t, xy=self.xy, det=self.det, boxes=self.boxes)
+        extra = {} if self.kpts is None else {"kpts": self.kpts, "kscore": self.kscore}
+        np.savez_compressed(path, t=self.t, xy=self.xy, det=self.det, boxes=self.boxes, **extra)
 
     @classmethod
     def load(cls, path) -> "Tracks":
         d = np.load(path)
-        return cls(t=d["t"], xy=d["xy"], det=d["det"], boxes=d["boxes"])
+        return cls(t=d["t"], xy=d["xy"], det=d["det"], boxes=d["boxes"],
+                   kpts=d["kpts"] if "kpts" in d else None, kscore=d["kscore"] if "kscore" in d else None)
 
 
 def bhattacharyya(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -62,6 +68,8 @@ def filter_detections(fd: FrameDetections, margin: float = COURT_MARGIN_M) -> tu
         boxes=fd.boxes[idx].reshape(-1, 4),
         appearance=fd.appearance[idx],
         score=None if fd.score is None else fd.score[idx],
+        kpts=None if fd.kpts is None else fd.kpts[idx],
+        kscore=None if fd.kscore is None else fd.kscore[idx],
     ), idx
 
 
@@ -135,6 +143,9 @@ def track(frames: list[FrameDetections], **kw) -> Tracks:
     xy = np.full((nf, N_PLAYERS, 2), np.nan)
     boxes = np.full((nf, N_PLAYERS, 4), np.nan)
     det = -np.ones((nf, N_PLAYERS), int)
+    has_k = any(f.kpts is not None for f in frames)
+    kpts = np.full((nf, N_PLAYERS, 17, 2), np.nan) if has_k else None
+    kscore = np.zeros((nf, N_PLAYERS, 17)) if has_k else None
     for i, fd in enumerate(frames):
         ffd, idx = filter_detections(fd)
         a = tr.step(ffd)
@@ -143,18 +154,24 @@ def track(frames: list[FrameDetections], **kw) -> Tracks:
                 xy[i, s] = ffd.feet[a[s]]
                 boxes[i, s] = ffd.boxes[a[s]]
                 det[i, s] = idx[a[s]]
-    return Tracks(t=t, xy=xy, det=det, boxes=boxes)
+                if has_k and ffd.kpts is not None:
+                    kpts[i, s] = ffd.kpts[a[s]]
+                    kscore[i, s] = ffd.kscore[a[s]]
+    return Tracks(t=t, xy=xy, det=det, boxes=boxes, kpts=kpts, kscore=kscore)
 
 
 def apply_swaps(tracks: Tracks, swaps: list[dict]) -> Tracks:
     """Apply manual ID corrections: each {"t": seconds, "a": slot, "b": slot} swaps a and b from t onwards."""
     xy, det, boxes = tracks.xy.copy(), tracks.det.copy(), tracks.boxes.copy()
+    kpts = None if tracks.kpts is None else tracks.kpts.copy()
+    kscore = None if tracks.kscore is None else tracks.kscore.copy()
+    arrays = [x for x in (xy, det, boxes, kpts, kscore) if x is not None]
     for sw in sorted(swaps, key=lambda s: s["t"]):
         a, b = int(sw["a"]), int(sw["b"])
         m = tracks.t >= float(sw["t"])
-        for arr in (xy, det, boxes):
+        for arr in arrays:
             arr[m, a], arr[m, b] = arr[m, b].copy(), arr[m, a].copy()
-    return Tracks(t=tracks.t, xy=xy, det=det, boxes=boxes, swaps=list(swaps))
+    return Tracks(t=tracks.t, xy=xy, det=det, boxes=boxes, kpts=kpts, kscore=kscore, swaps=list(swaps))
 
 
 def find_changeovers(tracks: Tracks, min_players: int = 3, window_s: float = 45.0, hold_s: float = 5.0) -> list[dict]:

@@ -88,3 +88,69 @@ def test_pipeline_end_to_end(video, tmp_path, monkeypatch):
         assert (out / f).exists(), f
     cap = cv2.VideoCapture(str(out / "annotated.mp4"))
     assert int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) > 60
+
+
+def rally_paths(t):
+    # Players stand still except during a rally from 4 s to 12 s, when they move about quickly.
+    m = 1.0 if 4 <= t <= 12 else 0.0
+    w = 2.5 * t
+    return np.array([
+        [2.5 + m * 1.2 * np.sin(w), 2.5 + m * 0.8 * np.cos(w)],
+        [7.5 + m * 1.2 * np.sin(w + 1), 2.5 + m * 0.8 * np.sin(w)],
+        [2.5 + m * 1.2 * np.cos(w), 17.5 + m * 0.8 * np.sin(w)],
+        [7.5 - m * 1.2 * np.sin(w), 17.5 - m * 0.8 * np.cos(w)],
+    ])
+
+
+@pytest.mark.skipif(__import__("shutil").which("ffmpeg") is None, reason="needs ffmpeg")
+def test_batch_folder_like_google_drive(tmp_path, monkeypatch):
+    import subprocess
+
+    from courtlog_video.rallies import AUDIO_RATE
+
+    monkeypatch.setattr(detect, "Detector", lambda *a, **k: FakeDetector())
+    folder = tmp_path / "CourtLog"
+    folder.mkdir()
+    silent = tmp_path / "silent.mp4"
+    w = cv2.VideoWriter(str(silent), cv2.VideoWriter_fourcc(*"mp4v"), 30, (640, 360))
+    for i in range(30 * 20):
+        img = np.full((360, 640, 3), (90, 140, 60), np.uint8)
+        for xy, c in zip(rally_paths(i / 30), COLS):
+            x1, y1, x2, y2 = player_box(xy).astype(int)
+            cv2.rectangle(img, (x1, y1), (x2, y2), c, -1)
+        w.write(img)
+    w.release()
+    # Soundtrack: ball strikes every ~1.1 s during the rally, plus 2 strikes from "the next court" at 16-17 s.
+    rng = np.random.default_rng(0)
+    audio = rng.normal(0, 0.01, AUDIO_RATE * 20).astype(np.float32)
+    for h in list(np.arange(4.5, 12, 1.1)) + [16.0, 16.9, 17.8]:
+        i, n = int(h * AUDIO_RATE), int(0.015 * AUDIO_RATE)
+        audio[i : i + n] += 0.6 * rng.normal(0, 1, n) * np.exp(-np.arange(n) / (0.003 * AUDIO_RATE))
+    wav = tmp_path / "a.raw"
+    (np.clip(audio, -1, 1) * 32767).astype(np.int16).tofile(wav)
+    video = folder / "match.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(silent), "-f", "s16le", "-ar", str(AUDIO_RATE), "-ac", "1", "-i", str(wav),
+                    "-c:v", "copy", "-c:a", "aac", "-shortest", str(video)], check=True)
+    names = ["far_left_corner", "far_right_corner", "near_left_corner", "near_right_corner"]
+    cal = {"app": "court-log-video-calibration", "version": 1, "video": {"fileName": "match.mp4", "width": 640, "height": 360},
+           "points": {n: apply_h(H_M2PX, np.array([LANDMARKS[n]]))[0].tolist() for n in names}}
+    (folder / "match.calibration.json").write_text(json.dumps(cal))
+    (folder / "other.mp4").write_bytes(video.read_bytes())  # no calibration: must be skipped
+
+    cli.main(["batch", str(folder)])
+
+    out = folder / "results" / "match"
+    s = json.loads((out / "analysis.json").read_text())
+    assert len(s["rallies"]) == 1
+    r = s["rallies"][0]
+    assert 2.5 < r["start"] < 4.5 and 11.5 < r["end"] < 14
+    assert len(r["hits"]) == 7
+    assert len(s["shots"]) == 7
+    assert [sh["side"] for sh in s["shots"]][:2] in (["near", "far"], ["far", "near"])
+    assert all(p["thumbnail"].startswith("data:image/jpeg;base64,") for p in s["players"])
+    assert "ralliesOnly" in s["players"][0]
+    # Rally-only distance is close to the full distance: they only move during the rally.
+    full, rally = s["players"][0]["stats"]["distanceMetres"], s["players"][0]["ralliesOnly"]["stats"]["distanceMetres"]
+    assert rally > 0.8 * full
+    assert (out / "rallies_only.mp4").exists() and (out / "annotated.mp4").exists()
+    assert not (folder / "results" / "other").exists()
