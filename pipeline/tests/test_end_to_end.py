@@ -152,5 +152,35 @@ def test_batch_folder_like_google_drive(tmp_path, monkeypatch):
     # Rally-only distance is close to the full distance: they only move during the rally.
     full, rally = s["players"][0]["stats"]["distanceMetres"], s["players"][0]["ralliesOnly"]["stats"]["distanceMetres"]
     assert rally > 0.8 * full
-    assert (out / "rallies_only.mp4").exists() and (out / "annotated.mp4").exists()
+    assert (out / "match_rallies_only.mp4").exists() and s["ralliesVideo"]["segments"][0]["outStart"] == 0 and (out / "annotated.mp4").exists()
     assert not (folder / "results" / "other").exists()
+
+
+@pytest.mark.skipif(__import__("shutil").which("ffmpeg") is None, reason="needs ffmpeg")
+def test_second_step_report_and_highlights_even_without_original(tmp_path, monkeypatch):
+    pytest.importorskip("matplotlib")
+    test_batch_folder_like_google_drive(tmp_path, monkeypatch)
+    folder = tmp_path / "CourtLog"
+    out = folder / "results" / "match"
+    assert (out / "match_report.pdf").exists()  # first run already makes a report with generic names
+    s = json.loads((out / "analysis.json").read_text())
+    app = {"app": "court-log-video-app-data", "version": 1, "video": {"fileName": "match.mp4", "fingerprint": s["video"]["fingerprint"]},
+           "meId": 1, "partnerId": 2, "match": {"date": "2026-12-19", "setsPlayed": 3, "setsWon": 2, "partner": "Sam"},
+           "points": [{"rallyIndex": 0, "start": s["rallies"][0]["start"], "end": s["rallies"][0]["end"], "outcome": "won", "ending": "winner", "lastShotBy": 1, "starred": True}]}
+    (folder / "match.courtlog-app.json").write_text(json.dumps(app))
+    (folder / "match.mp4").unlink()  # you deleted the original to save space
+    (folder / "other.mp4").unlink()
+    before = (out / "match_report.pdf").stat().st_mtime
+    import os, time
+
+    time.sleep(0.05)
+    os.utime(folder / "match.courtlog-app.json")
+    cli.main(["batch", str(folder)])
+    assert (out / "match_report.pdf").stat().st_mtime > before
+    assert (out / "match_report.pdf").read_bytes()[:4] == b"%PDF"
+    clips = sorted((out / "highlights").glob("highlight_point001_*.mp4"))
+    assert len(clips) == 1 and (out / "highlights" / "highlights_reel.mp4").exists()
+    cap = cv2.VideoCapture(str(clips[0]))
+    n = cap.get(cv2.CAP_PROP_FRAME_COUNT) / (cap.get(cv2.CAP_PROP_FPS) or 30)
+    r = s["rallies"][0]
+    assert abs(n - (r["end"] - r["start"])) < 1.0

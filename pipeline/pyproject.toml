@@ -17,7 +17,8 @@ dependencies = [
 # Person detection + pose. Pick ONE onnxruntime build when installing (see pipeline/README.md):
 #   onnxruntime (CPU), onnxruntime-directml (any GPU on Windows), onnxruntime-gpu (NVIDIA CUDA).
 detect = ["rtmlib>=0.0.15"]
-dev = ["pytest>=8"]
+report = ["matplotlib>=3.7"]
+dev = ["pytest>=8", "matplotlib>=3.7"]
 
 [project.scripts]
 courtlog-video = "courtlog_video.cli:main"

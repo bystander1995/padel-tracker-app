@@ -156,20 +156,49 @@ def movement_rallies(t: np.ndarray, speed: np.ndarray, duration: float, thr: flo
     return out
 
 
-def export_rallies_video(video: Path, rallies: list[Rally], out: Path, work: Path) -> Path | None:
-    """Cut each rally and join them into one 'rallies only' video with ffmpeg (re-encoded for clean cuts)."""
+def media_duration(path: Path) -> float:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
+                         check=True, capture_output=True, text=True).stdout.strip()
+    return float(out)
+
+
+def cut_and_join(video: Path, spans: list[tuple[float, float]], out: Path, work: Path, prefix: str = "part") -> list[dict]:
+    """Cut each (start, end) span from video and join them into out. Returns where each span landed in out."""
+    work.mkdir(parents=True, exist_ok=True)
+    parts, mapping, pos = [], [], 0.0
+    for i, (a, b) in enumerate(spans):
+        p = work / f"{prefix}_{i:04d}_{a:.2f}_{b:.2f}.mp4"
+        if not p.exists():
+            tmp = p.with_name(p.stem + ".tmp.mp4")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", str(video),
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+                            "-movflags", "+faststart", str(tmp)], check=True)
+            tmp.replace(p)
+        dur = media_duration(p)
+        mapping.append({"srcStart": round(a, 3), "srcEnd": round(b, 3), "outStart": round(pos, 3), "outEnd": round(pos + dur, 3)})
+        pos += dur
+        parts.append(p)
+    lst = work / f"{prefix}_list.txt"
+    lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts))
+    tmp_out = out.with_name(out.stem + ".tmp.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(tmp_out)], check=True)
+    tmp_out.replace(out)
+    return mapping
+
+
+def export_rallies_video(video: Path, rallies: list[Rally], out: Path, work: Path) -> list[dict] | None:
+    """'Rallies only' video. Returns a time map [{rally, srcStart, srcEnd, outStart, outEnd}] or None."""
     if not have_ffmpeg() or not rallies:
         return None
-    work.mkdir(parents=True, exist_ok=True)
-    parts = []
-    for i, r in enumerate(rallies):
-        p = work / f"rally_{i:04d}.mp4"
-        if not p.exists():
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{r.start:.2f}", "-to", f"{r.end:.2f}", "-i", str(video),
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k",
-                            "-movflags", "+faststart", str(p)], check=True)
-        parts.append(p)
-    lst = work / "list.txt"
-    lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts))
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(out)], check=True)
-    return out
+    m = cut_and_join(video, [(r.start, r.end) for r in rallies], out, work, "rally")
+    for k, seg in enumerate(m):
+        seg["rally"] = k
+    return m
+
+
+def src_to_out(mapping: list[dict], t: float) -> float | None:
+    """Time in the original video -> time in the rallies-only video (None if t is in dead time)."""
+    for s in mapping:
+        if s["srcStart"] <= t <= s["srcEnd"]:
+            return s["outStart"] + (t - s["srcStart"])
+    return None

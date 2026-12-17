@@ -207,6 +207,7 @@ def cmd_stats(a) -> None:
         "changeovers": read_json(d / "changeovers.json", []),
         "corrections": read_json(d / "corrections.json", {"swaps": []})["swaps"],
         "rallies": rallies,
+        "ralliesVideo": read_json(d / "rallies_video.json"),
         "shots": shots,
         "tracks": downsample_tracks(tr.t, cleaned),
         "players": players,
@@ -338,8 +339,17 @@ def cmd_export_rallies(a) -> None:
 
     d = _dir(a)
     rallies = [Rally(r["start"], r["end"], r["hits"], r["source"]) for r in read_json(d / "rallies.json", [])]
-    out = export_rallies_video(Path(a.video), rallies, d / "rallies_only.mp4", d / "cache" / "rally_clips")
-    print(f"Saved {out}" if out else "Nothing exported (no rallies found, or ffmpeg isn't installed).")
+    out = d / rallies_video_name(Path(a.video))
+    mapping = export_rallies_video(Path(a.video), rallies, out, d / "cache" / "rally_clips")
+    if mapping is None:
+        print("Nothing exported (no rallies found, or ffmpeg isn't installed).")
+        return
+    write_json(d / "rallies_video.json", {"fileName": out.name, "fingerprint": fingerprint(out), "segments": mapping})
+    print(f"Saved {out}")
+
+
+def rallies_video_name(video: Path) -> str:
+    return f"{video.stem}_rallies_only.mp4"
 
 
 def cmd_train_ball(a) -> None:
@@ -351,13 +361,56 @@ def cmd_train_ball(a) -> None:
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
 
 
+def finish(results_dir: Path, original: Path | None, app_file: Path | None) -> None:
+    """Report PDF (always) and highlight clips (if you starred points in the app)."""
+    from .finish import load_app_data, make_highlights
+    from .report import build_report
+
+    analysis = read_json(results_dir / "analysis.json")
+    if not analysis:
+        print(f"  no analysis.json in {results_dir}")
+        return
+    app = load_app_data(app_file) if app_file and app_file.exists() else None
+    if app_file and app_file.exists() and app is None:
+        print(f"  {app_file.name} isn't a Court Log app file; ignoring it.")
+    if app and app.get("video", {}).get("fingerprint") not in (None, analysis["video"]["fingerprint"]):
+        print(f"  Warning: {app_file.name} was saved for a different video; using it anyway.")
+    pdf = build_report(analysis, app, results_dir / "match_report.pdf")
+    print(f"  Report: {pdf}")
+    rv = (analysis.get("ralliesVideo") or {}).get("fileName")
+    clips = make_highlights(analysis, app, results_dir / "highlights", original, results_dir / rv if rv else None)
+    if clips:
+        print(f"  Highlights: {len(clips) - 1} clip(s) + reel in {results_dir / 'highlights'}")
+    elif app and any(p.get("starred") for p in app.get("points", [])):
+        print("  Couldn't make highlight clips: neither the original nor the rallies-only video is available.")
+
+
+def cmd_finish(a) -> None:
+    d = Path(a.results_dir)
+    finish(d, Path(a.video) if a.video else None, Path(a.app_data) if a.app_data else None)
+
+
 def cmd_batch(a) -> None:
     """Process every video in a folder that has a calibration file from the app next to it."""
     root = Path(a.folder)
     results = Path(a.results) if a.results else root / "results"
+    from .finish import app_data_name
+
     videos = sorted(p for p in root.iterdir() if p.suffix.lower() in VIDEO_EXT)
     if not videos:
         print(f"No videos in {root}.")
+    # Second step: report + highlights for matches you've reviewed in the app (works even if the
+    # original video has since been deleted, using the rallies-only video).
+    done_stems = set()
+    for app_file in sorted(root.glob("*.courtlog-app.json")):
+        stem = app_file.name[: -len(".courtlog-app.json")]
+        out = results / stem
+        report = out / "match_report.pdf"
+        if (out / "analysis.json").exists() and (a.redo or not report.exists() or report.stat().st_mtime < app_file.stat().st_mtime):
+            print(f"=== {stem}: report and highlights from your app tags ===")
+            original = next((v for v in videos if v.stem == stem), None)
+            finish(out, original, app_file)
+            done_stems.add(stem)
     for v in videos:
         calf = v.with_name(v.stem + ".calibration.json")
         out = results / v.stem
@@ -379,12 +432,15 @@ def cmd_batch(a) -> None:
         if a.model and Path(a.model).exists():
             cmd_ball(ns)
         cmd_shots(ns)
+        if not a.no_rallies_video:
+            cmd_export_rallies(ns)
         cmd_stats(ns)
         rallies = read_json(d / "rallies.json", [])
         ns.start = str(rallies[0]["start"]) if rallies else None
         cmd_annotate(ns)
-        if not a.no_rallies_video:
-            cmd_export_rallies(ns)
+        if v.stem not in done_stems:
+            app_file = root / app_data_name(v.stem)
+            finish(out, v, app_file if app_file.exists() else None)
         print(f"Done: {out}")
 
 
@@ -471,6 +527,12 @@ def build_parser() -> argparse.ArgumentParser:
     bp.add_argument("--redo", action="store_true")
     bp.add_argument("--no-rallies-video", action="store_true")
     bp.set_defaults(fn=cmd_batch)
+
+    fp = sub.add_parser("finish", help="match report PDF and highlight clips (after tagging in the app)")
+    fp.add_argument("results_dir", help="the video's results folder (with analysis.json)")
+    fp.add_argument("--app-data", help="'<video>.courtlog-app.json' saved from the beta app")
+    fp.add_argument("--video", help="original video, if you still have it")
+    fp.set_defaults(fn=cmd_finish)
 
     tp = sub.add_parser("train-ball", help="train the ball model (needs PyTorch; use the Colab notebook)")
     tp.add_argument("--frames", required=True, help="folder of frame images")
