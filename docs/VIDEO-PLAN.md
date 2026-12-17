@@ -1,6 +1,6 @@
 # Court Log Video BETA: feature plan
 
-Status: **draft, waiting for Harry's OK**. Nothing below is built yet except the safety setup
+Status: **draft, waiting for Harry's OK**. Zones and remote running confirmed 2026-12-17; playback added. Nothing below is built yet except the safety setup
 described in [VIDEO-BETA.md](VIDEO-BETA.md).
 
 ## 1. Shape of the system
@@ -76,6 +76,21 @@ These are combined, with padding of about 1.5 s before and 1 s after. The rally 
 trimmed video is made with **ffmpeg** (installed separately on your PC, called as a program, never added to
 the repo). Ball tracking in phase 4 can later tighten the edges of each rally.
 
+### Playback with markers (grows with each phase)
+A player in the beta app that plays the match video with a timeline of markers you can tap to jump to.
+* **Video stays on the device.** You pick the video file on your phone or PC each time (or once, where the
+  browser lets the app remember it). It's played straight from that file and never copied into the app's
+  database or uploaded. The markers come from the analysis summary, matched to the video by file name, length
+  and a quick fingerprint.
+* **After phase 1:** an optional mini-map of the court under the video, showing all 4 players live.
+* **After phase 3:** markers for every point start and end. Buttons for next and previous point, a
+  "rallies only" mode that skips dead time, and point numbers on the timeline.
+* **After phase 4:** markers for each shot (hitter and rough type) and the **last shot of each point**.
+* **Who won the point / winners vs errors:** working that out automatically is unreliable (it depends on
+  the ball's second bounce and the glass). So each point gets quick tag buttons: *won / lost*, and
+  *winner / forced error / unforced error*, with the detected last shot pre-filled as a suggestion. Tags are
+  saved in the beta's own tables, linked to the match, and you can filter by them, e.g. "show my winners".
+
 ### Phase 4 (later): ball tracking and shots
 A TrackNet-style ball model. The hitter = the player nearest the ball when its direction changes. Shot type
 comes from pose features plus court position (a smash or bandeja is overhead, a volley is near the net,
@@ -116,8 +131,7 @@ bar. With a decent GPU it should take 10–30 minutes. Results are cached, so it
 * Unit tests for the maths (homography round-trips, distance, smoothing, zone %, heatmap) using made-up
   tracks with known answers.
 * While I develop, I test on public PadelTracker100 frames in my own workspace (never committed).
-* Your own match videos stay on your PC. You run the CLI there, or I run it on your PC through a remote
-  session if you start one. Either way the video is never uploaded anywhere.
+* Your own match videos stay on your PC. Agreed: I run the CLI there through a remote session. Either way the video is never uploaded anywhere.
 
 ## 7. Working agreements
 `DEVLOG.md` for decisions and known limitations. Tests and a commit to `video-beta` after each phase, plus a
