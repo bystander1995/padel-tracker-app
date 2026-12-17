@@ -1,6 +1,7 @@
 name: Video beta (test and publish)
 
-# Publishes ONLY the video beta, at https://<user>.github.io/<repo>/video-beta/
+# Publishes the real app from main at https://<user>.github.io/<repo>/ (unchanged)
+# plus the video beta at https://<user>.github.io/<repo>/video-beta/
 # It has its own browser database, so it can't see or change the real app's match data.
 on:
   push:
@@ -37,19 +38,24 @@ jobs:
         run: npm run build:beta
         env:
           VITE_BASE: /${{ github.event.repository.name }}/video-beta/
-      - name: Assemble site
+      # The real app (main branch) must stay live at the site root. Build it unchanged from main.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: real-app
+      - name: Build real app from main (unchanged)
+        working-directory: real-app
         run: |
+          npm ci
+          npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Assemble site (real app at /, beta at /video-beta/)
+        run: |
+          mkdir -p _site
+          cp -r real-app/dist/. _site/
           mkdir -p _site/video-beta
           cp -r dist-beta/. _site/video-beta/
-          cat > _site/index.html <<'HTML'
-          <!doctype html>
-          <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Court Log</title></head>
-          <body style="font: 18px system-ui, sans-serif; background: #EAF2FB; color: #00234C; padding: 32px; text-align: center">
-          <h1>Court Log</h1>
-          <p><a href="/padel-tracker-app/video-beta/" style="display: inline-block; padding: 14px 24px; background: #0057B8; color: #fff; border-radius: 12px; text-decoration: none">Open the Video BETA</a></p>
-          </body></html>
-          HTML
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
