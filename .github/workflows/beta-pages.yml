@@ -41,7 +41,15 @@ jobs:
         run: |
           mkdir -p _site/video-beta
           cp -r dist-beta/. _site/video-beta/
-          printf '<!doctype html><meta charset="utf-8"><title>Court Log Video BETA</title><meta http-equiv="refresh" content="0; url=video-beta/"><a href="video-beta/">Court Log Video BETA</a>\n' > _site/index.html
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Court Log</title></head>
+          <body style="font: 18px system-ui, sans-serif; background: #EAF2FB; color: #00234C; padding: 32px; text-align: center">
+          <h1>Court Log</h1>
+          <p><a href="/padel-tracker-app/video-beta/" style="display: inline-block; padding: 14px 24px; background: #0057B8; color: #fff; border-radius: 12px; text-decoration: none">Open the Video BETA</a></p>
+          </body></html>
+          HTML
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
