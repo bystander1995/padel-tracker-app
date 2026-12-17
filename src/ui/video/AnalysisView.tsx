@@ -7,6 +7,7 @@ import { Sheet } from '../components/Sheet';
 import { Heatmap } from './Heatmap';
 import { playerNames, SHOT_LABEL } from './names';
 import { Playback } from './Playback';
+import { saveAppData } from './saveAppData';
 import { useAnalysis, videoStore } from './useVideo';
 
 export function AnalysisView({ id, onClose, matchLabel }: { id: string; onClose: () => void; matchLabel: (id: string | null) => string }) {
@@ -93,8 +94,18 @@ export function AnalysisView({ id, onClose, matchLabel }: { id: string; onClose:
         <Stat value={`${ts.won}–${ts.lost}`} label="Won–lost (tagged)" />
         <Stat value={String(ts.winners)} label="Winners" />
         <Stat value={`${ts.forced}/${ts.unforced}`} label="Forced / unforced errors" />
+        <Stat value={String(ts.starred)} label="★ Starred for highlights" />
       </div>
-      <p className="small muted">Tag points while watching. {ts.tagged} of {a.data.rallies.length} tagged.</p>
+      <p className="small muted">Tag and ★ star points while watching. {ts.tagged} of {a.data.rallies.length} tagged.</p>
+
+      <h3>Report and highlights</h3>
+      <p className="small">Save your tags and stars to Drive (CourtLog folder), then run the Colab notebook again. It makes a PDF report for all four players and a clip for each ★ point, plus a highlights reel.</p>
+      <button className="btn primary block" onClick={async () => {
+        try {
+          const msg = await saveAppData(a, tags, matches.find((m) => m.id === a.matchId));
+          if (msg) toast(msg);
+        } catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+      }}>Save tags to Drive</button>
       <button className="btn small danger" style={{ marginTop: 12 }}
         onClick={async () => { await videoStore().remove(a.id); toast('Analysis removed. It is still in video backups.'); onClose(); }}>Remove this analysis</button>
     </Sheet>

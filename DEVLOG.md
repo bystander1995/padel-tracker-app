@@ -2,6 +2,21 @@
 
 Short notes on decisions and known limitations. Newest first.
 
+## 2026-12-17 (afternoon): Ready for the first real trial (Sat 19 Dec)
+
+Harry's workflow: upload from the phone → analyse in Colab → pick highlights → report and clips to Drive → delete the original.
+Built everything except automatic processing (he starts Colab himself).
+- **Rallies-only video with a time map.** `<video>_rallies_only.mp4` plus `rallies_video.json` (file name, fingerprint, and for each point
+  where it was in the original and where it is in the new video). It's embedded in `analysis.json` as `ralliesVideo`.
+- **Playback from either video.** The app recognises the rallies-only file by fingerprint (or by name) and maps times through the segments
+  (`src/video/ralliesVideo.ts`), so markers, tags and the mini-map line up. A gap between points maps to the start of the next one.
+- **☆ Star** on each point (an optional `starred` field on point tags, in the separate video DB, so no migration), plus a "★ Starred" filter and gold timeline marks.
+- **Save tags to Drive** writes `<video>.courtlog-app.json` (who's who, match details, every point's tags and star). It's shared via the phone share sheet, or downloaded.
+- **Second step in the pipeline** (`finish`, run by `batch` and Colab step 6): `match_report.pdf` covers all four players for the whole match and points only
+  (overview, 2×2 heatmaps, zones, point lengths, timeline, point list), along with one clip per starred point and `highlights_reel.mp4`. It cuts
+  from the original if that's still there, otherwise from the rallies-only video, so the original can be deleted. The report is redone when the app file is newer.
+- **Limitation:** the clips are re-encoded with ffmpeg (on Colab's CPU), so a long reel takes a few minutes.
+
 ## 2026-12-17 (later): All phases built, ahead of a real-clip test (Harry's call)
 
 **Changes of direction agreed with Harry**

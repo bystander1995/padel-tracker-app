@@ -93,6 +93,19 @@ describe('VideoStore', () => {
     await expect(vs.tagPoint(a, 99, { outcome: 'won' })).rejects.toThrow();
   });
 
+  it('stars points, keeps other tags, and carries stars over on re-import', async () => {
+    const vs = makeStore();
+    const a = await vs.importAnalysis(SAMPLE, 'm1', 'analysis.json');
+    await vs.tagPoint(a, 0, { outcome: 'won' });
+    await vs.tagPoint(a, 0, { starred: true });
+    expect((await vs.tags(a.id))[0]).toMatchObject({ outcome: 'won', starred: true });
+    expect(tagSummary(await vs.tags(a.id)).starred).toBe(1);
+    const a2 = await vs.importAnalysis(SAMPLE, 'm1', 'analysis.json');
+    expect((await vs.tags(a2.id))[0]).toMatchObject({ outcome: 'won', starred: true });
+    await vs.tagPoint(a2, 0, { starred: false });
+    expect((await vs.tags(a2.id))[0]).toMatchObject({ outcome: 'won', starred: false });
+  });
+
   it('backs up and merges without overwriting', async () => {
     const vs = makeStore();
     const a = await vs.importAnalysis(SAMPLE, 'm1', 'analysis.json');

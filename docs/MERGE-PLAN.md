@@ -2,6 +2,22 @@
 
 Nothing gets merged until Harry says OK. This is the plan for when he's happy with the beta.
 
+## Important: which app is live (corrected 17 Dec)
+The app Harry uses every day is built from **`main`** and published at `/padel-tracker-app/`. It's a
+separate codebase from `claude/project-thread-hfidyd`, which the video beta was built on, and the two
+don't share git history. Both use a browser database called `padel-performance`, so they must never
+both be live on the site at once without checking that their data formats match.
+
+So the merge is really a **port**: copy the video code (`src/video/`, `src/ui/video/`, `pipeline/`)
+onto `main` and wire it into main's More screen, instead of merging the `video-beta` branch. The video
+code only talks to its own `padel-performance-video` database and reads the match list, so it
+ports cleanly. The alternative, replacing main with the hfidyd app, needs Harry's separate decision
+and a data-compatibility test first.
+
+Also: main's own `deploy.yml` publishes main alone on every push to main, which removes `/video-beta/`
+from the site until `beta-pages.yml` is run again. The merge PR should change `deploy.yml` so that it
+publishes both, or the beta ends.
+
 ## What the merge changes
 - Adds the video screens (More → Video analyses / Prepare a match video) to the real app.
 - Adds **one new, separate browser database** called `padel-performance-video`. The match database
@@ -15,11 +31,11 @@ Nothing gets merged until Harry says OK. This is the plan for when he's happy wi
    the `.json` and `.csv` somewhere safe, such as Google Drive. Check the file opens and the match count looks right.
 2. **Video beta data** (optional): beta → More → Video analyses → *Back up video analyses*. After the merge,
    import that file in the real app to bring over analyses and point tags. It merges and never overwrites.
-3. **Code** (Claude, on GitHub): open a pull request from `video-beta` into the app branch
-   (`claude/project-thread-hfidyd`, or `main` once that's merged). Change before merging:
+3. **Code** (Claude, on GitHub): open a pull request into `main` that ports the video code (see above). In it:
    - Show the video sections in the real app behind a setting (Settings → "Video analysis (beta)"), off by default,
      instead of `IS_BETA`.
    - Keep `.env.beta` and the `video-beta` web path for continued beta testing.
+   - Note that tags now carry an optional `starred` field. It's in the separate video database, with no index, so it needs no migration.
 4. **Tests**: all app and pipeline tests pass in CI, including `src/video/videoStore.test.ts`, "does not touch the
    match database". Manual check: open the real app with existing data, confirm the match count and dashboard
    are unchanged, then import one analysis.

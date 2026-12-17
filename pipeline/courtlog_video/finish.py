@@ -59,16 +59,19 @@ def make_highlights(analysis: dict, app: dict | None, out_dir: Path, original: P
     seg_by_rally = {s.get("rally", i): s for i, s in enumerate(rv.get("segments", []))}
     if original is not None and original.exists():
         src = original
-        spans = [(rallies[k]["start"], rallies[k]["end"]) for k in stars if k < len(rallies)]
+        pairs = [(k, (rallies[k]["start"], rallies[k]["end"])) for k in stars if k < len(rallies)]
     elif rallies_video is not None and rallies_video.exists() and seg_by_rally:
         src = rallies_video
-        spans = [(seg_by_rally[k]["outStart"], seg_by_rally[k]["outEnd"]) for k in stars if k in seg_by_rally]
+        pairs = [(k, (seg_by_rally[k]["outStart"], seg_by_rally[k]["outEnd"])) for k in stars if k in seg_by_rally and k < len(rallies)]
     else:
         return []
+    if not pairs:
+        return []
+    spans = [sp for _, sp in pairs]
     out_dir.mkdir(parents=True, exist_ok=True)
     clips = []
     work = out_dir / ".parts"
-    for k, (a, b) in zip(stars, spans):
+    for k, (a, b) in pairs:
         clip = out_dir / f"highlight_point{k + 1:03d}_{int(rallies[k]['start'] // 60)}m{int(rallies[k]['start'] % 60):02d}s.mp4"
         if not clip.exists():
             cut_and_join(src, [(a, b)], clip, work, f"p{k}")

@@ -132,4 +132,5 @@ See [docs/VIDEO-BETA.md](docs/VIDEO-BETA.md), [docs/VIDEO-PLAN.md](docs/VIDEO-PL
 | [PadelTracker100](https://zenodo.org/records/14653706) (Universidad de Málaga et al.) | CC BY 4.0 | Training and testing data for the ball model, downloaded into Colab by the notebook. Never committed |
 | TrackNet (Huang et al., 2019) | Paper | The idea of a 3-frame heatmap network for small fast balls. Our BallNet is an original, smaller implementation |
 | [PyTorch](https://pytorch.org/) | BSD-3-Clause | Training the ball model in Colab only (not needed to run it) |
-| [FFmpeg](https://ffmpeg.org/) | LGPL/GPL | Reading audio and cutting the "rallies only" video. Called as a separate program and never bundled |
+| [Matplotlib](https://matplotlib.org/) | Matplotlib licence (PSF-based, BSD-compatible) | Drawing the PDF match report (installed with pip, not copied) |
+| [FFmpeg](https://ffmpeg.org/) | LGPL/GPL | Reading audio, cutting the "rallies only" video and the highlight clips. Called as a separate program and never bundled |

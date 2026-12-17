@@ -199,6 +199,8 @@ body.beta .topbar { box-shadow: inset 0 -4px 0 #FFCD00; }
 .timeline .seg { position: absolute; top: 6px; bottom: 6px; background: var(--primary); border-radius: 2px; }
 .timeline .seg.won { background: #1E9E5A; }
 .timeline .seg.lost { background: var(--loss); }
+.timeline .seg.starred { box-shadow: 0 -4px 0 #F5B700; }
+.chip.star[aria-pressed="true"] { background: #F5B700; color: #00234C; border-color: #F5B700; }
 .timeline .tick { position: absolute; top: 0; height: 8px; width: 2px; background: var(--navy); }
 .timeline .tick.me { background: #FFCD00; height: 12px; width: 3px; }
 .timeline .now { position: absolute; top: 0; bottom: 0; width: 2px; background: #000; }

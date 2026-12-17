@@ -33,6 +33,8 @@ export interface PointTag {
   ending: PointEnding | null;
   /** Who played the last shot (player id 1-4), if you changed the detected one. */
   lastShotBy: number | null;
+  /** Starred for a highlight clip. Missing on tags saved before stars existed (= not starred). */
+  starred?: boolean;
   updatedAt: string;
 }
 

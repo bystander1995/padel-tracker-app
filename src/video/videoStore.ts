@@ -11,6 +11,8 @@ export interface VideoBackup {
 }
 
 /** All writes to video data go through here. Nothing is ever overwritten silently. */
+export type TagPatch = { outcome?: PointOutcome | null; ending?: PointEnding | null; lastShotBy?: number | null; starred?: boolean };
+
 export class VideoStore {
   constructor(public db: VideoDB, private clock: () => Date = () => new Date()) {}
 
@@ -84,7 +86,7 @@ export class VideoStore {
     return this.db.tags.where('analysisId').equals(analysisId).toArray();
   }
 
-  async tagPoint(a: VideoAnalysis, rallyIndex: number, patch: { outcome?: PointOutcome | null; ending?: PointEnding | null; lastShotBy?: number | null }): Promise<PointTag> {
+  async tagPoint(a: VideoAnalysis, rallyIndex: number, patch: TagPatch): Promise<PointTag> {
     const r = a.data.rallies[rallyIndex];
     if (!r) throw new Error('No such point.');
     const id = `${a.id}:${rallyIndex}`;
@@ -92,7 +94,7 @@ export class VideoStore {
       const cur = await this.db.tags.get(id);
       const next: PointTag = {
         id, analysisId: a.id, rallyIndex, start: r.start, end: r.end,
-        outcome: cur?.outcome ?? null, ending: cur?.ending ?? null, lastShotBy: cur?.lastShotBy ?? null,
+        outcome: cur?.outcome ?? null, ending: cur?.ending ?? null, lastShotBy: cur?.lastShotBy ?? null, starred: cur?.starred ?? false,
         ...patch, updatedAt: this.now(),
       };
       await this.db.tags.put(next);
@@ -122,9 +124,10 @@ export class VideoStore {
 
 /** Summary of your point tags: won/lost and how points ended. */
 export function tagSummary(tags: PointTag[]) {
-  const s = { won: 0, lost: 0, winners: 0, forced: 0, unforced: 0, tagged: 0 };
+  const s = { won: 0, lost: 0, winners: 0, forced: 0, unforced: 0, tagged: 0, starred: 0 };
   for (const t of tags) {
     if (t.outcome || t.ending) s.tagged++;
+    if (t.starred) s.starred++;
     if (t.outcome === 'won') s.won++;
     if (t.outcome === 'lost') s.lost++;
     if (t.ending === 'winner') s.winners++;
