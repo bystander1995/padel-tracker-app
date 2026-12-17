@@ -2,6 +2,41 @@
 
 Short notes on decisions and known limitations. Newest first.
 
+## 2026-12-17 (later): All phases built, ahead of a real-clip test (Harry's call)
+
+**Changes of direction agreed with Harry**
+- **Mobile-first, using Google Drive + Colab.** Harry is often away from his PC and agreed to video going to *his own* Google Drive.
+  Processing runs in Google Colab under his account (`pipeline/colab/CourtLog_Video.ipynb`), which reads `MyDrive/CourtLog/` and writes `CourtLog/results/<video>/`. No other service is involved.
+- **Calibration happens on the phone.** In the beta app, *More → Prepare a match video*: pick a frame, tap 4 or more court points, and share the `.calibration.json` to Drive. The TypeScript homography (`src/video/court.ts`) matches the Python one. If the phone decodes the video at a different size, the pipeline rescales the points.
+- **All phases built before the first real test**, at Harry's request. The thresholds below are first guesses and need tuning on his footage.
+
+**Phase 2: storing video results (changed from the plan)**
+- Video data goes in a **separate IndexedDB database** (`<match db>-video`, so `court-log-video-beta-video` in the beta), not in new tables in the match database. The match database schema stays at version 1, so there's no migration and nothing that can touch match records. A test checks this.
+- Re-importing an analysis keeps the old record (marked `supersededBy`) and copies point tags onto the new one. Removing an analysis is a soft delete. The video backup export merges and never overwrites.
+- `analysis.json` holds summary stats, own-half heatmaps, rally and shot lists, player thumbnails and 2 Hz positions for the mini-map (about 30 KB for a short clip, roughly 1 MB for a 90-minute match).
+
+**Phase 3: rallies**
+- Ball strikes come from the soundtrack: a 1.5 kHz high-pass filter, then a peak needs a sudden rise of at least 6 dB and to sit at least 12 dB above the running 2 s median.
+- Strikes are grouped into a rally when gaps are 3.5 s or less and there are at least 3 strikes. Rallies are padded by 1.5 s each side.
+- A group is thrown out if the players on this court averaged under 0.8 m/s, which filters out sounds from the next court.
+- Without sound, it falls back to movement only: a team speed of 1.4 m/s or more for at least 4 s.
+- The "rallies only" video is cut with ffmpeg and re-encoded, so the cuts are clean.
+
+**Phase 4: shots and ball**
+- **Hitter:** shots always alternate between the teams, so for each rally it picks the side order that best fits wrist speed (plus closeness to the ball, when the ball is tracked), then the more active player on that side.
+- **Shot type** is a rule-of-thumb guess and is labelled as one in the app. First shot from behind the service line = serve. A wrist above the head = smash (within 5 m of the net) or bandeja/víbora. Within 4 m of the net = volley. Otherwise forehand or backhand, from which side of the hips the racket wrist is on. That depends on handedness (`label --left-handed`) and on whether the player faces the camera. With ball tracking, a ball that climbs more than 25% of the frame within 1 s = lob.
+- **Ball model:** a small TrackNet-style U-Net (3 frames in, heatmap out, original code). It's trained in Colab with PyTorch, which Colab already has, on PadelTracker100, then exported to ONNX, so running it needs no PyTorch. A ball turn near a player counts as a hit, a turn far from everyone is a bounce or the glass, and strike sounds are kept even when the ball is hidden.
+
+**Playback**
+- The video plays from the file on the phone and is never stored in the app. A fingerprint check (same algorithm as the pipeline, tested against it) warns if it's a different file.
+- The timeline shows points (green = won, red = lost) and last-shot ticks (yellow = yours). There are next and previous point buttons, a "points only" mode, a live mini-map, quick tags (won/lost; winner, forced or unforced error; who played the last shot), and filters such as "my winners".
+
+**Known limitations (in addition to the ones above)**
+- None of this has met real footage yet. The first real run will need tuning.
+- Shot types and ball tracking from a baseline tripod will be rough until the model is fine-tuned on some of Harry's own labelled clips. PadelTracker100 is filmed from a broadcast angle.
+- Colab's free tier can disconnect. Detection is cached in 5-minute chunks in Drive, so running it again resumes.
+- Who won each point is tagged by hand, because detecting it reliably isn't realistic.
+
 ## 2026-12-17: Phase 1 pipeline (calibration, tracking, stats)
 
 **Decisions**
@@ -19,7 +54,7 @@ Short notes on decisions and known limitations. Newest first.
 - **Caching:** detections are saved in 5-minute chunks, so a stopped run resumes. A test clip range gets its own cache file.
 
 **Known limitations**
-- So far it has only been tested on a synthetic video with a fake detector. The first real clip is next.
+- Tested only on synthetic video with a fake detector so far.
 - Constant camera position is assumed. If the tripod moves, calibrate again.
 - Very similar kit (e.g. everyone in white) makes ID swaps more likely. The change-of-ends check picture is the safety net.
 - Stats cover the whole analysed range, dead time included, until rally detection (phase 3) exists.

@@ -4,7 +4,16 @@ Turns a match video, filmed from behind one baseline, into court positions, dist
 time and heatmaps. Everything runs on your own computer. Videos, models and results are never
 committed or uploaded.
 
-## Install (Windows, PowerShell, once)
+## Easiest: from your phone, with Google Drive + Colab
+
+1. Film the match. In the beta app: **More → Prepare a match video**, then tap the court points and **Save calibration file** → share to Drive.
+2. Put the video and its `.calibration.json` in **My Drive → CourtLog**.
+3. Open [`colab/CourtLog_Video.ipynb`](colab/CourtLog_Video.ipynb) in Google Colab
+   (`https://colab.research.google.com/github/bystander1995/padel-tracker-app/blob/video-beta/pipeline/colab/CourtLog_Video.ipynb`),
+   choose a T4 GPU and **Run all**.
+4. In the beta app: **More → Video analyses → Import analysis.json** (from `CourtLog/results/<video>/`).
+
+## On a PC instead (Windows, PowerShell, once)
 
 You need Python 3.10–3.13 from python.org.
 
@@ -36,10 +45,13 @@ courtlog-video stats      match.mp4
 courtlog-video annotate   match.mp4 --duration 60
 ```
 
-Or do it all at once: `courtlog-video run match.mp4`.
+Or do it all at once: `courtlog-video run match.mp4`, or a whole folder: `courtlog-video batch <folder>`.
+
+Other commands: `rallies`, `shots`, `export-rallies` (needs ffmpeg), `ball --model ballnet.onnx`, and
+`train-ball` (needs PyTorch; easiest in Colab).
 
 Outputs: `analysis.json` (summary for the app), `heatmap_*.png`, `tracks.csv`, `annotated.mp4`,
-`calibration_check.jpg` and `players.jpg`.
+`rallies_only.mp4`, `calibration_check.jpg` and `players.jpg`.
 
 ## Tests
 

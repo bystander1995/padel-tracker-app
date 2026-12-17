@@ -9,6 +9,7 @@ import { MatchRow } from '../components/MatchHistory';
 import { C, RESULT_COLOR } from '../theme';
 import { IS_BETA } from '../../flavour';
 import { CalibrateVideo } from '../video/CalibrateVideo';
+import { VideoSection } from '../video/VideoSection';
 
 export function More() {
   const { matches } = useApp();
@@ -17,6 +18,7 @@ export function More() {
   const mism = useMemo(() => ratingMismatches(matches), [matches]);
   return (
     <>
+      {IS_BETA && <VideoSection />}
       {IS_BETA && <CalibrateVideo />}
       <MonthlySummary />
       <section className="card" aria-labelledby="fat-h">

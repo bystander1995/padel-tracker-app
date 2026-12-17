@@ -111,8 +111,9 @@ See [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) for the manual test checklist.
 
 ## Video analysis beta (branch `video-beta`)
 
-A separate beta build plus a local Python pipeline that turns a match video into court positions,
-distance, net/back percentages and heatmaps. It never uses the real app's data and never uploads video.
+A separate beta build plus a Python pipeline that turns a match video into court positions, distance,
+net/back percentages, heatmaps, rallies and shots, with marker playback in the app. It never uses the
+real app's data. Video goes only to your own Google Drive, where Google Colab processes it under your account.
 See [docs/VIDEO-BETA.md](docs/VIDEO-BETA.md), [docs/VIDEO-PLAN.md](docs/VIDEO-PLAN.md),
 [pipeline/README.md](pipeline/README.md) and [DEVLOG.md](DEVLOG.md).
 
@@ -128,4 +129,7 @@ See [docs/VIDEO-BETA.md](docs/VIDEO-BETA.md), [docs/VIDEO-PLAN.md](docs/VIDEO-PL
 | NumPy, SciPy | BSD-3-Clause | Maths |
 | [ByteTrack](https://github.com/ifzhang/ByteTrack) (Zhang et al., 2022) | MIT | The idea of motion-predicted matching. Our four-player tracker is an original implementation, and no code is copied |
 | [padel_analytics](https://github.com/Joao-M-Silva/padel_analytics) by João Silva | CC BY-NC-SA 4.0 | Inspiration only. **No code is copied** (its licence is non-commercial and share-alike) |
-| [PadelTracker100](https://zenodo.org/records/14653706) | CC BY 4.0 | Planned for testing and fine-tuning in a later phase. Never committed |
+| [PadelTracker100](https://zenodo.org/records/14653706) (Universidad de Málaga et al.) | CC BY 4.0 | Training and testing data for the ball model, downloaded into Colab by the notebook. Never committed |
+| TrackNet (Huang et al., 2019) | Paper | The idea of a 3-frame heatmap network for small fast balls. Our BallNet is an original, smaller implementation |
+| [PyTorch](https://pytorch.org/) | BSD-3-Clause | Training the ball model in Colab only (not needed to run it) |
+| [FFmpeg](https://ffmpeg.org/) | LGPL/GPL | Reading audio and cutting the "rallies only" video. Called as a separate program and never bundled |

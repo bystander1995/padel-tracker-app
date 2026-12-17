@@ -208,6 +208,7 @@ def cmd_stats(a) -> None:
         "corrections": read_json(d / "corrections.json", {"swaps": []})["swaps"],
         "rallies": rallies,
         "shots": shots,
+        "tracks": downsample_tracks(tr.t, cleaned),
         "players": players,
     }
     write_json(d / "analysis.json", summary)
@@ -216,6 +217,18 @@ def cmd_stats(a) -> None:
         s = p["stats"]
         print(f"ID {p['id']} {p['name']}{tag}: {s['distanceMetres']} m, net {s['zones']['netPct']}%, back {s['zones']['backPct']}%")
     print(f"Saved analysis.json, heatmaps and tracks.csv in {d}")
+
+
+def downsample_tracks(t: np.ndarray, xy: np.ndarray, hz: float = 2.0) -> dict:
+    """Player positions at 2 per second, 0.1 m precision: enough for the app's live mini-map."""
+    if not len(t):
+        return {"hz": hz, "t0": 0.0, "xy": []}
+    grid = np.arange(t[0], t[-1] + 1e-9, 1.0 / hz)
+    idx = np.clip(np.searchsorted(t, grid), 0, len(t) - 1)
+    rows = []
+    for i in idx:
+        rows.append([None if np.isnan(v) else round(float(v), 1) for v in xy[i].ravel()])
+    return {"hz": hz, "t0": round(float(t[0]), 2), "xy": rows}
 
 
 def player_thumbnails(video: Path, tr: Tracks, height: int = 96) -> list[str | None]:

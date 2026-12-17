@@ -1,6 +1,6 @@
 # Court Log Video BETA: feature plan
 
-Status: **draft, waiting for Harry's OK**. Zones and remote running confirmed 2026-12-17; playback added. Nothing below is built yet except the safety setup
+Status: **approved 2026-12-17 and built** (all phases, before a real-clip test, at Harry's request). Two changes from the text below: processing runs in Google Colab from Harry's Google Drive, and video data uses its own database instead of new tables. See [DEVLOG.md](../DEVLOG.md). Nothing below is built yet except the safety setup
 described in [VIDEO-BETA.md](VIDEO-BETA.md).
 
 ## 1. Shape of the system
