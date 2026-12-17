@@ -14,6 +14,25 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-msg" hidden style="font: 16px system-ui, sans-serif; padding: 24px; color: #00234C"></div>
+    <script>
+      // If the app fails to start (old browser, blocked script, error), say so instead of showing a blank page.
+      (function () {
+        var shown = false;
+        function show(msg) { setTimeout(function () { reveal(msg); }, 1500); }
+        function reveal(msg) {
+          if (shown || document.getElementById('root').childElementCount) return;
+          shown = true;
+          var el = document.getElementById('boot-msg');
+          el.hidden = false;
+          el.textContent = 'The app could not start. ' + (msg ? 'Error: ' + msg + '. ' : '') +
+            'Try reloading, or open this page in Chrome. Your data has not been changed.';
+        }
+        window.addEventListener('error', function (e) { show(e.message || (e.target && e.target.src ? 'could not load ' + e.target.src : '')); }, true);
+        window.addEventListener('unhandledrejection', function (e) { show(String(e.reason && e.reason.message || e.reason)); });
+        setTimeout(function () { show(''); }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

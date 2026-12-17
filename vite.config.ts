@@ -13,7 +13,8 @@ const base = process.env.VITE_BASE ?? (isBeta ? '/padel-tracker-app/video-beta/'
 
 return {
   base,
-  build: { chunkSizeWarningLimit: 1200 },
+  // Older phone browsers (e.g. Samsung Internet, older Android WebView) need a wider target than Vite's default.
+  build: { chunkSizeWarningLimit: 1200, target: ['es2020', 'chrome87', 'safari14', 'firefox78', 'edge88'] },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
