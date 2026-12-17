@@ -33,6 +33,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,csv}'],
         navigateFallback: `${base}index.html`,
+        // Leave the video beta (served under /video-beta/) to its own offline cache.
+        navigateFallbackDenylist: [/\/video-beta\//],
       },
     }),
   ],
